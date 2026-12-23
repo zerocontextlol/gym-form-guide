@@ -452,6 +452,60 @@
         limb(sh, elb, 9, s) + limb(elb, hand, 9, '#cbd5e1') +
         head(hd, 12) +
         joint(hip, 4, '#38bdf8') + joint(sh, 4, '#38bdf8');
+    },
+
+    // 19. Seated Leg Curl (Dual-function leg machine — downward/backward push!)
+    'seated-leg-curl'(c, guide) {
+      const m = muscleColor(c), s = secColor(c);
+      const seat = `<rect x="78" y="130" width="66" height="11" rx="4" fill="#334155"/><rect x="80" y="68" width="12" height="66" rx="4" fill="#475569"/><rect x="104" y="141" width="10" height="45" fill="#334155"/>` + weightStack(242, 88, c, 24);
+      const hip = [108, 122], sh = [96, 78], hd = [98, 56], kn = [148, 126];
+      // Starts straight forward (~0.12 rad), curls DOWN & BACK under the seat (~1.72 rad)
+      const ang = lerp(0.14, 1.72, c);
+      const ft = [kn[0] + Math.cos(ang) * 48, kn[1] + Math.sin(ang) * 48];
+      return floor() + seat +
+        limb(hip, sh, 16, '#94a3b8') + head(hd) +
+        // Thigh with glowing hamstring underneath
+        limb(hip, kn, 14, '#94a3b8') +
+        `<ellipse cx="128" cy="131" rx="16" ry="6" fill="${m}"/>` +
+        // Top thigh lock-down pad
+        `<rect x="122" y="109" width="22" height="8" rx="4" fill="#38bdf8"/>` +
+        limb(kn, ft, 11, s) +
+        `<circle cx="${kn[0]}" cy="${kn[1]}" r="5.5" fill="#94a3b8" stroke="#0d1117" stroke-width="2"/>` +
+        // Ankle roller pad behind the calf/heel pushing DOWN
+        `<circle cx="${ft[0] - 5}" cy="${ft[1] + 5}" r="7" fill="#ff6b35"/>` +
+        (guide ? arrow([214, 134], [156, 178]) : '') +
+        `<text x="160" y="196" text-anchor="middle" fill="#94a3b8" font-size="9">雙向腿機（向下壓）：鎖實大腿墊 · 膕繩肌發力勾壓</text>`;
+    },
+
+    // 20. Reverse Pec Deck (Rear Delt Fly — facing the chest pad!)
+    'reverse-pec-deck'(c, guide) {
+      const m = muscleColor(c), s = secColor(c);
+      const cx = 160;
+      const spread = lerp(16, 70, c); // starts in front, swings OUT & BACK
+      const handY = lerp(82, 92, c);
+      const lHand = [cx - spread, handY], rHand = [cx + spread, handY];
+      const lSh = [cx - 26, 86], rSh = [cx + 26, 86];
+      const scX = lerp(18, 8, c);
+      return floor() +
+        // Chest pad facing forward
+        `<rect x="132" y="142" width="56" height="10" rx="4" fill="#334155"/>` +
+        limb([cx - 16, 142], [cx - 22, 184], 12, '#64748b') +
+        limb([cx + 16, 142], [cx + 22, 184], 12, '#64748b') +
+        // Machine swing arms
+        `<line x1="${cx - 18}" y1="62" x2="${lHand[0]}" y2="${lHand[1]}" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>` +
+        `<line x1="${cx + 18}" y1="62" x2="${rHand[0]}" y2="${rHand[1]}" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>` +
+        // Rear view of torso facing the chest pad
+        `<path d="M ${cx - 30} 82 L ${cx + 30} 82 L ${cx + 20} 142 L ${cx - 20} 142 Z" fill="#64748b"/>` +
+        // Glowing Rear Delts & Rhomboids
+        `<circle cx="${cx - 26}" cy="86" r="11" fill="${m}"/><circle cx="${cx + 26}" cy="86" r="11" fill="${m}"/>` +
+        `<ellipse cx="${cx - scX}" cy="100" rx="8" ry="12" fill="${s}"/>` +
+        `<ellipse cx="${cx + scX}" cy="100" rx="8" ry="12" fill="${s}"/>` +
+        head([cx, 60], 13) +
+        limb(lSh, lHand, 9, '#cbd5e1') +
+        limb(rSh, rHand, 9, '#cbd5e1') +
+        joint(lHand, 5, '#ff6b35') + joint(rHand, 5, '#ff6b35') +
+        (guide ? arrow([cx - 26, 70], [cx - 68, 78]) + arrow([cx + 26, 70], [cx + 68, 78]) : '') +
+        `<text x="${cx}" y="196" text-anchor="middle" fill="#94a3b8" font-size="9">蝴蝶機反坐（背面視角）：後三角肌向兩側拉開</text>`;
     }
   };
 

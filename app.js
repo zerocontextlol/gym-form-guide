@@ -146,7 +146,7 @@
         <p class="card-en">${ex.en}</p>
         <div class="card-footer">
           <span>主肌群：${ex.primary.join('、')}</span>
-          <span>${ex.variations ? `${ex.variations.length} 種握法` : (window.GymAnimator.hasRearView(ex.anim) ? '🔄 雙角度' : '▶ 動畫')}</span>
+          <span>${ex.variations ? `${ex.variations.length} 種模式` : (window.GymAnimator.hasRearView(ex.anim) ? '🔄 雙角度' : '▶ 動畫')}</span>
         </div>
       </button>
     `;
@@ -357,8 +357,9 @@
   function renderFrame() {
     if (!state.activeExercise) return;
     const v = getActiveVariation();
+    const animType = (v && v.animOverride) ? v.animOverride : state.activeExercise.anim;
     const out = window.GymAnimator.render(
-      state.activeExercise.anim,
+      animType,
       state.progress,
       state.showGuide,
       state.angle,
@@ -486,7 +487,15 @@
     state.activeVariationIdx = idx;
     const hasVars = Boolean(ex.variations && ex.variations.length);
     const v = hasVars ? (ex.variations[idx] || ex.variations[0]) : null;
-    const hasRear = window.GymAnimator.hasRearView(ex.anim);
+    const effectiveAnim = (v && v.animOverride) ? v.animOverride : ex.anim;
+    const hasRear = window.GymAnimator.hasRearView(effectiveAnim);
+    elAngleToggle.hidden = !hasRear;
+    if (!hasRear && state.angle === 'rear') {
+      state.angle = 'default';
+      document.querySelectorAll('.angle-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.angle === 'default');
+      });
+    }
 
     if (hasVars) {
       elVariationCard.hidden = false;
