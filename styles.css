@@ -87,12 +87,31 @@ body {
   font-weight: 800;
   letter-spacing: 0.2px;
   line-height: 1.1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ver-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  color: var(--cyan);
+  border: 1px solid rgba(56, 189, 248, 0.35);
 }
 
 .brand-subtitle {
   margin: 2px 0 0;
   font-size: 11px;
   color: var(--text-muted);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .privacy-badge {
@@ -104,7 +123,7 @@ body {
   color: var(--green);
   background: rgba(52, 211, 153, 0.12);
   border: 1px solid rgba(52, 211, 153, 0.25);
-  padding: 6px 10px;
+  padding: 6px 9px;
   border-radius: 999px;
   white-space: nowrap;
 }
@@ -114,6 +133,78 @@ body {
   height: 6px;
   border-radius: 50%;
   background: var(--green);
+}
+
+.refresh-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.refresh-btn:active {
+  background: var(--surface-elevated);
+  border-color: var(--cyan);
+}
+
+.refresh-btn.spinning svg {
+  animation: gf-spin 0.8s linear infinite;
+}
+
+@keyframes gf-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Pull-to-Refresh Indicator */
+.ptr-indicator {
+  position: fixed;
+  top: calc(var(--safe-top) + 6px);
+  left: 50%;
+  transform: translate(-50%, -140%);
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  transition: transform 0.22s ease, opacity 0.22s ease;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ptr-indicator.visible {
+  opacity: 1;
+}
+
+.ptr-indicator.ready {
+  border-color: var(--accent);
+  color: #ffb08e;
+}
+
+.ptr-icon {
+  display: inline-block;
+  transition: transform 0.18s ease;
+}
+
+.ptr-indicator.ready .ptr-icon {
+  transform: rotate(180deg);
+}
+
+.ptr-indicator.refreshing .ptr-icon {
+  animation: gf-spin 0.8s linear infinite;
 }
 
 /* Main */
