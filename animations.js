@@ -506,6 +506,43 @@
         joint(lHand, 5, '#ff6b35') + joint(rHand, 5, '#ff6b35') +
         (guide ? arrow([cx - 26, 70], [cx - 68, 78]) + arrow([cx + 26, 70], [cx + 68, 78]) : '') +
         `<text x="${cx}" y="196" text-anchor="middle" fill="#94a3b8" font-size="9">蝴蝶機反坐（背面視角）：後三角肌向兩側拉開</text>`;
+    },
+
+    // 21. Horizontal Seated Leg Press (Life Fitness — sliding seat carriage, fixed footplate)
+    'seated-leg-press'(c, guide) {
+      const m = muscleColor(c), s = secColor(c);
+      // Weight stack tower in background (matches photo center-back)
+      const tower = `<rect x="112" y="34" width="66" height="118" rx="6" fill="#1e293b" stroke="rgba(148,163,184,0.22)" stroke-width="1.5"/>` +
+                    weightStack(130, 74, c, 24);
+      // Horizontal floor rail
+      const rail = `<line x1="56" y1="176" x2="274" y2="176" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>` +
+                   `<line x1="60" y1="176" x2="60" y2="112" stroke="#475569" stroke-width="6" stroke-linecap="round"/>`;
+      // Fixed angled black footplate on the left
+      const footplate = `<line x1="64" y1="98" x2="88" y2="148" stroke="#0f172a" stroke-width="12" stroke-linecap="round"/>` +
+                        `<line x1="64" y1="98" x2="88" y2="148" stroke="#475569" stroke-width="2" stroke-dasharray="4 4"/>`;
+      // Sliding seat carriage moves HORIZONTALLY right when knees extend
+      const shift = c * 46;
+      const seatX = 152 + shift;
+      const seat = `<rect x="${seatX.toFixed(1)}" y="132" width="52" height="10" rx="4" fill="#b45309"/>` +
+                   `<line x1="${(seatX + 46).toFixed(1)}" y1="136" x2="${(seatX + 60).toFixed(1)}" y2="74" stroke="#b45309" stroke-width="11" stroke-linecap="round"/>` +
+                   `<line x1="${(seatX + 26).toFixed(1)}" y1="142" x2="${(seatX + 26).toFixed(1)}" y2="176" stroke="#64748b" stroke-width="8"/>` +
+                   // Side grip handle bar
+                   `<line x1="${(seatX + 10).toFixed(1)}" y1="144" x2="${(seatX + 48).toFixed(1)}" y2="144" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>`;
+      const ft = [82, 126];
+      const hip = [seatX + 34, 122];
+      const sh = [seatX + 44, 78];
+      const hd = [seatX + 42, 56];
+      const kn = lerpPt([118, 92], [140, 114], c);
+      return floor(184) + tower + rail + footplate + seat +
+        // Torso & head
+        limb(hip, sh, 16, '#94a3b8') + head(hd, 11) +
+        // Hand gripping side handle under seat
+        limb(sh, [seatX + 26, 142], 8, '#cbd5e1') +
+        // Thigh (glowing quads) + Lower leg (shin/calf)
+        limb(hip, kn, 14, m) + limb(kn, ft, 11, s) +
+        joint(kn, 4, '#e2e8f0') + joint(hip, 4, '#e2e8f0') +
+        (guide ? arrow([184, 48], [244, 48]) : '') +
+        `<text x="160" y="196" text-anchor="middle" fill="#94a3b8" font-size="9">坐姿水平腿推機：雙腳踩穩固定踏板 · 座椅水平後推（膝微曲）</text>`;
     }
   };
 

@@ -834,6 +834,95 @@ window.GYM_EXERCISES = [
     ]
   },
   {
+    id: 'seated-leg-press',
+    hasRearView: false,
+    youtube: { id: '30N6fKpuTNo', channel: "Life Fitness / Hammer Strength", title: "Life Fitness Pro2 Seated Leg Press Instructions" },
+    name: '坐姿水平腿推機（Life Fitness）',
+    en: 'Seated Horizontal Leg Press (Pin-Loaded)',
+    muscle: '腿',
+    equipment: '固定器械',
+    difficulty: '新手友善',
+    diffClass: 'easy',
+    primary: ['股四頭肌', '臀大肌'],
+    secondary: ['膕繩肌', '小腿腓腸肌'],
+    breathing: '後蹬呼氣 · 屈膝慢回吸氣',
+    tempo: '2-0-3-0',
+    anim: 'seated-leg-press',
+    steps: [
+      '坐穩後拉起座椅下側嘅**黃/黑色調校桿**，令雙腳平踩於踏板時膝蓋大致呈 **90 度**（唔好太近迫到腰背捲起）。',
+      '雙手握實座椅兩旁黑色扶手，臀部同下背全程緊貼棕墊靠背。',
+      '呼氣時用全腳掌及腳跟發力，將**座椅水平向後推開**，膝蓋順住腳尖方向。',
+      '蹬至雙腿接近伸直（**膝蓋必須保持微曲**唔好鎖死），吸氣慢速控回起始位置。'
+    ],
+    mistakes: [
+      '蹬到底時完全鎖死膝蓋關節。',
+      '座椅調得太前，回程時尾龍骨離開背墊傷腰。',
+      '腳跟離板只用腳尖推，或者膝蓋向內扣。'
+    ],
+    tip: '呢款 Life Fitness 插銷式水平腿推機係**踏板固定、座椅向後滑**，比 45° 槓片式更容易上手亦對下背更友善！',
+    variations: [
+      {
+        id: 'slp-standard',
+        label: '標準雙腿蹬出',
+        en: 'Standard Bilateral Press',
+        focus: '股四頭肌 + 臀大肌均衡發展',
+        primary: ['股四頭肌', '臀大肌'],
+        secondary: ['膕繩肌'],
+        steps: [
+          '雙腳平踩喺**左右兩塊黑色踏板**中間，約與肩同寬，腳尖微向外 15°。',
+          '捉實座椅兩側黑色扶手，呼氣時水平推開座椅，膝蓋微曲唔鎖死。',
+          '吸氣慢速控制回程，避免配重片直接撞底卸力。'
+        ],
+        mistakes: ['膝蓋完全鎖死。', '回程太快令配重片撞擊。'],
+        tip: '保持腰背全程貼緊背墊，新手主項最安全！'
+      },
+      {
+        id: 'slp-high',
+        label: '高腳位（臀腿後）',
+        en: 'High Foot Placement',
+        focus: '集中刺激臀大肌 + 膕繩肌',
+        primary: ['臀大肌', '膕繩肌'],
+        secondary: ['股四頭肌'],
+        steps: [
+          '雙腳踩喺踏板較上方位置，腳跟踩實發力為主。',
+          '回程時確保臀部唔離墊，呼氣以腳跟水平蹬出座椅。'
+        ],
+        mistakes: ['座椅調太近令盤骨捲起離開靠墊。'],
+        tip: '腳踩越高、用腳跟蹬，臀部發力感就越明顯。'
+      },
+      {
+        id: 'slp-single',
+        label: '單腿輪流蹬',
+        en: 'Single-Leg Horizontal Press',
+        focus: '矯正左右腿力差（配合獨立雙踏板）',
+        primary: ['股四頭肌（單側）', '臀大肌'],
+        secondary: ['膕繩肌', '核心穩定'],
+        steps: [
+          '將插銷配重調至約雙腿重量嘅 **40–50%**。',
+          '一隻腳踩實對應踏板中央，另一隻腳放鬆放於地面或踏板外側（注意唔好頂住滑軌）。',
+          '專注單腿發力水平推開座椅並慢速控回，左右兩邊做相同次數。'
+        ],
+        mistakes: ['單邊發力時盤骨明顯左右傾斜或聳臀。'],
+        tip: '呢部機左右踏板分開獨立設計，練單腿特別穩陣順手！'
+      },
+      {
+        id: 'slp-calf',
+        label: '提踵踮腳（小腿）',
+        en: 'Seated Horizontal Calf Press',
+        focus: '小腿腓腸肌 · 腳踝穩定',
+        primary: ['小腿腓腸肌'],
+        secondary: ['比目魚肌'],
+        steps: [
+          '先將座椅調後一至兩格，雙腿保持接近伸直（微曲唔鎖死）。',
+          '只用**前腳掌邊緣**踩住黑色踏板最下緣。',
+          '呼氣時腳掌向前踮起推開座椅，頂峰停頓 1 秒；吸氣慢速拉返腳跟拉伸小腿。'
+        ],
+        mistakes: ['用屈膝動作代償，而唔係純粹轉動腳踝。', '前腳掌踩太少令腳掌滑甩（務必踩穩防滑紋）。'],
+        tip: '完成腿推之後順手減輕少少重量即刻做 3 組小腿提踵，慳時間又有效！'
+      }
+    ]
+  },
+  {
     id: 'leg-extension',
     hasRearView: false,
     youtube: { id: 'YyvSfVjQeL0', channel: "ScottHermanFitness", title: "How To: Leg Extension (3M views)" },
