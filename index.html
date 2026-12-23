@@ -12,10 +12,16 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <title>GymForm · 健身器材姿勢教學</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <div class="app-shell">
+    <!-- Pull-to-Refresh Indicator -->
+    <div class="ptr-indicator" id="ptrIndicator" aria-hidden="true">
+      <span class="ptr-icon" id="ptrIcon">↓</span>
+      <span id="ptrText">下拉檢查更新</span>
+    </div>
+
     <!-- Top Header -->
     <header class="app-header">
       <div class="brand">
@@ -25,13 +31,21 @@
           </svg>
         </div>
         <div>
-          <h1 class="brand-title">GymForm</h1>
+          <h1 class="brand-title">GymForm <span class="ver-pill">v5</span></h1>
           <p class="brand-subtitle">健身器材正確姿勢 · 離線動畫庫</p>
         </div>
       </div>
-      <div class="privacy-badge" title="所有資料只儲存在本機瀏覽器，絕不上傳">
-        <span class="dot"></span>
-        <span>純本機離線</span>
+      <div class="header-actions">
+        <div class="privacy-badge" title="所有資料只儲存在本機瀏覽器，絕不上傳">
+          <span class="dot"></span>
+          <span>本機</span>
+        </div>
+        <button type="button" class="refresh-btn" id="refreshAppBtn" aria-label="檢查更新並重新整理" title="檢查更新（不會刪除訓練日誌）">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+        </button>
       </div>
     </header>
 
@@ -292,8 +306,8 @@
   <!-- Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./exercises.js"></script>
-  <script src="./animations.js"></script>
-  <script src="./app.js"></script>
+  <script src="./exercises.js?v=5"></script>
+  <script src="./animations.js?v=5"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>

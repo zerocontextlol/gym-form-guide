@@ -743,9 +743,114 @@
     showToast('已清空全部訓練日誌');
   });
 
-  // Register Service Worker for offline PWA (works on HTTPS or localhost)
+  // Refresh / Update App (clears SW cache ONLY — never touches localStorage workout logs or favorites!)
+  const elRefreshBtn = $('#refreshAppBtn');
+  const elPtr = $('#ptrIndicator');
+  const elPtrIcon = $('#ptrIcon');
+  const elPtrText = $('#ptrText');
+  let isRefreshingApp = false;
+
+  async function forceCheckUpdate() {
+    if (isRefreshingApp) return;
+    isRefreshingApp = true;
+    if (elRefreshBtn) elRefreshBtn.classList.add('spinning');
+    if (elPtr) {
+      elPtr.classList.add('visible', 'refreshing');
+      elPtr.classList.remove('ready');
+      elPtr.style.transform = 'translate(-50%, 6px)';
+      if (elPtrIcon) elPtrIcon.textContent = '↻';
+      if (elPtrText) elPtrText.textContent = '檢查更新中…';
+    }
+    showToast('正在檢查最新版本（保留所有訓練 log）…');
+
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update()));
+      }
+    } catch {
+      // Fall back to simple reload even if offline
+    }
+
+    const url = new URL(location.href);
+    url.searchParams.set('r', String(Date.now()));
+    location.replace(url.toString());
+  }
+
+  if (elRefreshBtn) {
+    elRefreshBtn.addEventListener('click', forceCheckUpdate);
+  }
+
+  // Pull-to-Refresh touch gesture (only at top of page when modal is closed)
+  let ptrStartY = null;
+  let ptrPullDist = 0;
+  const PTR_THRESHOLD = 72;
+
+  document.addEventListener('touchstart', (e) => {
+    if (isRefreshingApp || !elBackdrop.hidden) {
+      ptrStartY = null;
+      return;
+    }
+    if (window.scrollY <= 0 && e.touches.length === 1) {
+      ptrStartY = e.touches[0].clientY;
+      ptrPullDist = 0;
+    } else {
+      ptrStartY = null;
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (ptrStartY === null || isRefreshingApp || !elBackdrop.hidden) return;
+    const dy = e.touches[0].clientY - ptrStartY;
+    if (dy <= 0 || window.scrollY > 0) {
+      ptrPullDist = 0;
+      if (elPtr) {
+        elPtr.classList.remove('visible', 'ready');
+        elPtr.style.transform = 'translate(-50%, -140%)';
+      }
+      return;
+    }
+    ptrPullDist = Math.min(dy * 0.55, 110);
+    if (ptrPullDist > 12 && elPtr) {
+      elPtr.classList.add('visible');
+      elPtr.style.transform = `translate(-50%, ${Math.round(ptrPullDist - 54)}px)`;
+      if (ptrPullDist >= PTR_THRESHOLD) {
+        elPtr.classList.add('ready');
+        if (elPtrText) elPtrText.textContent = '放開即更新到最新版';
+      } else {
+        elPtr.classList.remove('ready');
+        if (elPtrText) elPtrText.textContent = '下拉檢查更新';
+      }
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchend', () => {
+    if (ptrStartY === null || isRefreshingApp) return;
+    const shouldRefresh = ptrPullDist >= PTR_THRESHOLD;
+    ptrStartY = null;
+    ptrPullDist = 0;
+    if (shouldRefresh) {
+      forceCheckUpdate();
+    } else if (elPtr) {
+      elPtr.classList.remove('visible', 'ready');
+      elPtr.style.transform = 'translate(-50%, -140%)';
+    }
+  }, { passive: true });
+
+  // Register Service Worker for offline PWA + auto check update on resume
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=5', { updateViaCache: 'none' }).then((reg) => {
+      reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          reg.update().catch(() => {});
+        }
+      });
+    }).catch(() => {});
   }
 
   // Initial render
