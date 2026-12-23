@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gymform-v5';
+const CACHE_NAME = 'gymform-v6';
 const ASSETS = [
   './',
   './index.html',

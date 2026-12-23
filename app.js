@@ -181,22 +181,43 @@
     elFavGrid.innerHTML = favs.map(exerciseCardHTML).join('');
   }
 
+  function getLogGroupKey(entry) {
+    const varLabel = (entry.variation || '').trim();
+    if (varLabel) return `${entry.exerciseId || entry.name}::${varLabel}`;
+    // Backwards-compatible fallback: group by full display name so old logs with embedded "(握法)" stay separate
+    return entry.name || entry.exerciseId || 'unknown';
+  }
+
   function renderDetailTodayLogs(exerciseId) {
     if (!exerciseId) {
       elDetailTodayLogs.hidden = true;
       return;
     }
     const todayKey = getTodayKey();
-    const items = state.logs.filter((l) => getLogDateKey(l) === todayKey && l.exerciseId === exerciseId);
+    const v = state.activeExercise && state.activeExercise.id === exerciseId ? getActiveVariation() : null;
+    const activeVarLabel = v ? v.label : '';
+    const activeDisplayName = (state.activeExercise && state.activeExercise.id === exerciseId)
+      ? (v ? `${state.activeExercise.name}（${v.label}）` : state.activeExercise.name)
+      : '';
+
+    const items = state.logs.filter((l) => {
+      if (getLogDateKey(l) !== todayKey || l.exerciseId !== exerciseId) return false;
+      if (activeVarLabel) {
+        if (l.variation) return l.variation === activeVarLabel;
+        return l.name === activeDisplayName;
+      }
+      return !l.variation;
+    });
     if (items.length === 0) {
       elDetailTodayLogs.hidden = true;
       elDetailTodayLogs.innerHTML = '';
       return;
     }
     const totalSets = items.reduce((s, l) => s + Number(l.sets || 0), 0);
+    const titleLabel = activeVarLabel ? `今日「${activeVarLabel}」已記錄` : '今日此動作已記錄';
     elDetailTodayLogs.hidden = false;
     elDetailTodayLogs.innerHTML = `
-      <h4>今日此動作已記錄（共 ${totalSets} 組）</h4>
+      <h4>${titleLabel}（共 ${totalSets} 組）</h4>
       <div class="ex-set-list">
         ${items.map((l) => `
           <div class="log-item">
@@ -267,10 +288,10 @@
       const daySets = dayEntries.reduce((s, l) => s + Number(l.sets || 0), 0);
       const dayVol = dayEntries.reduce((s, l) => s + Number(l.weight || 0) * Number(l.reps || 0) * Number(l.sets || 0), 0);
 
-      // Group entries within this day by exercise
+      // Group entries within this day by exercise + variation/grip (NEVER merge different movements on the same machine!)
       const byExercise = new Map();
       for (const entry of dayEntries) {
-        const exKey = entry.exerciseId || entry.name;
+        const exKey = getLogGroupKey(entry);
         if (!byExercise.has(exKey)) {
           const exMeta = window.GYM_EXERCISES.find((e) => e.id === entry.exerciseId);
           byExercise.set(exKey, {
@@ -526,6 +547,7 @@
     $('#detailMistakes').innerHTML = mistakes.map((m) => `<li>${m}</li>`).join('');
     $('#detailTip').textContent = tip;
 
+    renderDetailTodayLogs(ex.id);
     renderFrame();
   }
 
@@ -843,7 +865,7 @@
 
   // Register Service Worker for offline PWA + auto check update on resume
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('./sw.js?v=5', { updateViaCache: 'none' }).then((reg) => {
+    navigator.serviceWorker.register('./sw.js?v=6', { updateViaCache: 'none' }).then((reg) => {
       reg.update().catch(() => {});
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
