@@ -805,6 +805,43 @@ body {
   padding: 12px;
 }
 
+/* Variation / Grip Selector Card */
+.variation-card {
+  padding: 12px 14px;
+  border-color: rgba(255, 107, 53, 0.28);
+  background: linear-gradient(180deg, rgba(255, 107, 53, 0.08) 0%, var(--surface) 100%);
+}
+
+.variation-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.variation-hint {
+  font-size: 11px;
+  color: var(--cyan);
+}
+
+.variation-chips {
+  margin-bottom: 4px;
+  padding-bottom: 2px;
+}
+
+.variation-chips .chip {
+  min-height: 36px;
+  font-size: 13px;
+}
+
+.variation-focus {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: #ffd4c2;
+  font-weight: 600;
+}
+
 /* Media Mode Tabs (Animation vs YouTube) */
 .media-tabs {
   display: grid;

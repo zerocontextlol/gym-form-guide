@@ -18,6 +18,7 @@
     angle: 'default',
     mediaMode: 'anim',
     videoLoaded: false,
+    activeVariationIdx: 0,
     logDateFilter: 'all',
     rafId: null,
     lastTs: null
@@ -91,6 +92,9 @@
   const elYtTitle = $('#ytTitle');
   const elYtChannel = $('#ytChannel');
   const elYtExternal = $('#ytExternalLink');
+  const elVariationCard = $('#variationCard');
+  const elVariationChips = $('#variationChips');
+  const elVariationFocus = $('#variationFocus');
 
   let toastTimer = null;
   function showToast(msg) {
@@ -142,7 +146,7 @@
         <p class="card-en">${ex.en}</p>
         <div class="card-footer">
           <span>主肌群：${ex.primary.join('、')}</span>
-          <span>${window.GymAnimator.hasRearView(ex.anim) ? '🔄 雙角度' : '▶ 動畫'}</span>
+          <span>${ex.variations ? `${ex.variations.length} 種握法` : (window.GymAnimator.hasRearView(ex.anim) ? '🔄 雙角度' : '▶ 動畫')}</span>
         </div>
       </button>
     `;
@@ -344,9 +348,22 @@
   }
 
   // Detail modal + animation loop
+  function getActiveVariation() {
+    const ex = state.activeExercise;
+    if (!ex || !ex.variations || !ex.variations.length) return null;
+    return ex.variations[state.activeVariationIdx] || ex.variations[0];
+  }
+
   function renderFrame() {
     if (!state.activeExercise) return;
-    const out = window.GymAnimator.render(state.activeExercise.anim, state.progress, state.showGuide, state.angle);
+    const v = getActiveVariation();
+    const out = window.GymAnimator.render(
+      state.activeExercise.anim,
+      state.progress,
+      state.showGuide,
+      state.angle,
+      v ? v.gripWidth : undefined
+    );
     elDetailStage.innerHTML = out.svg;
     elPhaseLabel.textContent = out.phase;
     elBreathCue.textContent = out.breath;
@@ -465,6 +482,44 @@
     elDetailFavBtn.setAttribute('aria-label', isFav ? '取消收藏' : '收藏動作');
   }
 
+  function applyVariation(ex, idx) {
+    state.activeVariationIdx = idx;
+    const hasVars = Boolean(ex.variations && ex.variations.length);
+    const v = hasVars ? (ex.variations[idx] || ex.variations[0]) : null;
+    const hasRear = window.GymAnimator.hasRearView(ex.anim);
+
+    if (hasVars) {
+      elVariationCard.hidden = false;
+      elVariationChips.innerHTML = ex.variations.map((item, i) =>
+        `<button type="button" class="chip ${i === idx ? 'active' : ''}" data-var-idx="${i}">${item.label}</button>`
+      ).join('');
+      elVariationFocus.textContent = `重點目標：${v.focus}`;
+    } else {
+      elVariationCard.hidden = true;
+      elVariationChips.innerHTML = '';
+      elVariationFocus.textContent = '';
+    }
+
+    const primary = v ? v.primary : ex.primary;
+    const secondary = v ? v.secondary : ex.secondary;
+    const steps = v ? v.steps : ex.steps;
+    const mistakes = v ? v.mistakes : ex.mistakes;
+    const tip = v ? v.tip : ex.tip;
+
+    $('#detailTags').innerHTML =
+      `<span class="tag">${ex.muscle}</span>` +
+      `<span class="tag">${ex.difficulty}</span>` +
+      (hasRear ? `<span class="tag" style="color:var(--cyan);background:rgba(56,189,248,0.14);">支援背面視角</span>` : '') +
+      primary.map((m) => `<span class="tag primary">${m}</span>`).join('') +
+      secondary.map((m) => `<span class="tag secondary">${m}</span>`).join('');
+
+    $('#detailSteps').innerHTML = steps.map((s) => `<li>${s}</li>`).join('');
+    $('#detailMistakes').innerHTML = mistakes.map((m) => `<li>${m}</li>`).join('');
+    $('#detailTip').textContent = tip;
+
+    renderFrame();
+  }
+
   function openDetail(id) {
     const ex = window.GYM_EXERCISES.find((e) => e.id === id);
     if (!ex) return;
@@ -472,31 +527,22 @@
     state.progress = 0;
     state.playing = true;
     state.videoLoaded = false;
+    state.activeVariationIdx = 0;
 
-    // Default to rear view for back exercises? Keep default first and highlight toggle
     const hasRear = window.GymAnimator.hasRearView(ex.anim);
     elAngleToggle.hidden = !hasRear;
-    state.angle = 'default';
+    // Default to rear view for back exercises that have grip variations so user immediately sees grip width change!
+    state.angle = (ex.muscle === '背' && hasRear) ? 'rear' : 'default';
     document.querySelectorAll('.angle-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.angle === 'default');
+      btn.classList.toggle('active', btn.dataset.angle === state.angle);
     });
 
     $('#detailTitle').textContent = ex.name;
     $('#detailSubtitle').textContent = `${ex.en} · ${ex.equipment}`;
     $('#detailBreathing').textContent = ex.breathing;
     $('#detailTempo').textContent = ex.tempo;
-    $('#detailTip').textContent = ex.tip;
 
-    $('#detailTags').innerHTML =
-      `<span class="tag">${ex.muscle}</span>` +
-      `<span class="tag">${ex.difficulty}</span>` +
-      (hasRear ? `<span class="tag" style="color:var(--cyan);background:rgba(56,189,248,0.14);">支援背面視角</span>` : '') +
-      ex.primary.map((m) => `<span class="tag primary">${m}</span>`).join('') +
-      ex.secondary.map((m) => `<span class="tag secondary">${m}</span>`).join('');
-
-    $('#detailSteps').innerHTML = ex.steps.map((s) => `<li>${s}</li>`).join('');
-    $('#detailMistakes').innerHTML = ex.mistakes.map((m) => `<li>${m}</li>`).join('');
-
+    applyVariation(ex, 0);
     renderVideoPlaceholder(ex);
     renderDetailTodayLogs(ex.id);
     setMediaMode('anim');
@@ -506,7 +552,6 @@
     updatePlayBtn();
     elBackdrop.hidden = false;
     document.body.style.overflow = 'hidden';
-    renderFrame();
     startLoop();
   }
 
@@ -643,6 +688,12 @@
     renderFavorites();
   });
 
+  elVariationChips.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-var-idx]');
+    if (!btn || !state.activeExercise) return;
+    applyVariation(state.activeExercise, Number(btn.dataset.varIdx));
+  });
+
   $('#quickLogForm').addEventListener('submit', (e) => {
     e.preventDefault();
     if (!state.activeExercise) return;
@@ -651,11 +702,14 @@
     const sets = Number($('#logSets').value);
     if (Number.isNaN(weight) || reps < 1 || sets < 1) return;
 
+    const v = getActiveVariation();
+    const displayName = v ? `${state.activeExercise.name}（${v.label}）` : state.activeExercise.name;
     const now = new Date();
     state.logs.unshift({
       id: `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
       exerciseId: state.activeExercise.id,
-      name: state.activeExercise.name,
+      name: displayName,
+      variation: v ? v.label : '',
       muscle: state.activeExercise.muscle,
       weight,
       reps,
@@ -667,7 +721,7 @@
     saveJSON(LOG_KEY, state.logs);
     renderLogs();
     renderDetailTodayLogs(state.activeExercise.id);
-    showToast(`已記錄 ${state.activeExercise.name} (${weight}kg × ${reps})`);
+    showToast(`已記錄 ${displayName} (${weight}kg × ${reps})`);
   });
 
   $('#clearLogsBtn').addEventListener('click', () => {

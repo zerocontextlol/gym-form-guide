@@ -457,21 +457,27 @@
 
   // Dedicated Rear View rigs showing scapular retraction, lats, rear delts, glutes, hamstrings & triceps
   const REAR_RIGS = {
-    'lat-pulldown'(c, guide) {
+    'lat-pulldown'(c, guide, gripWidth = 'wide') {
       const m = muscleColor(c), s = secColor(c);
       const cx = 160;
+      const gripMap = {
+        wide:   { handX: 58, elbStart: 56, elbEnd: 44, barHalf: 74, caption: '背面視角（寬握）：背闊肌上外側寬度 · 倒三角' },
+        medium: { handX: 38, elbStart: 40, elbEnd: 34, barHalf: 62, caption: '背面視角（中握）：背闊肌整體均衡發力' },
+        close:  { handX: 14, elbStart: 26, elbEnd: 22, barHalf: 24, caption: '背面視角（窄握/對握）：下背闊肌拉伸 + 厚度' }
+      };
+      const g = gripMap[gripWidth] || gripMap.wide;
       const barY = lerp(34, 78, c);
-      const lHand = [cx - 56, barY], rHand = [cx + 56, barY];
+      const lHand = [cx - g.handX, barY], rHand = [cx + g.handX, barY];
       const lSh = [cx - 28, 86], rSh = [cx + 28, 86];
-      const lElb = lerpPt([cx - 54, 62], [cx - 42, 108], c);
-      const rElb = lerpPt([cx + 54, 62], [cx + 42, 108], c);
+      const lElb = lerpPt([cx - g.elbStart, 62], [cx - g.elbEnd, 110], c);
+      const rElb = lerpPt([cx + g.elbStart, 62], [cx + g.elbEnd, 110], c);
       // Scapulae pinch inward & slightly downward
       const scX = lerp(16, 8, c);
       const scY = lerp(96, 104, c);
       return floor() +
         `<rect x="130" y="142" width="60" height="10" rx="4" fill="#334155"/>` +
         `<line x1="${cx}" y1="10" x2="${cx}" y2="${barY}" stroke="#cbd5e1" stroke-width="2"/>` +
-        `<line x1="${cx - 72}" y1="${barY}" x2="${cx + 72}" y2="${barY}" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/>` +
+        `<line x1="${cx - g.barHalf}" y1="${barY}" x2="${cx + g.barHalf}" y2="${barY}" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/>` +
         // Legs seated
         limb([cx - 18, 142], [cx - 22, 184], 12, '#64748b') +
         limb([cx + 18, 142], [cx + 22, 184], 12, '#64748b') +
@@ -489,17 +495,23 @@
         limb(lSh, lElb, 10, s) + limb(lElb, lHand, 9, '#cbd5e1') +
         limb(rSh, rElb, 10, s) + limb(rElb, rHand, 9, '#cbd5e1') +
         joint(lHand, 4.5, '#ff6b35') + joint(rHand, 4.5, '#ff6b35') +
-        (guide ? arrow([cx - 66, 62], [cx - 52, 108]) + arrow([cx + 66, 62], [cx + 52, 108]) : '') +
-        `<text x="${cx}" y="196" text-anchor="middle" fill="#94a3b8" font-size="9">背面視角：背闊肌 V 字收縮 · 肩胛骨下沉</text>`;
+        (guide ? arrow([cx - g.elbStart - 10, 62], [cx - g.elbEnd - 8, 108]) + arrow([cx + g.elbStart + 10, 62], [cx + g.elbEnd + 8, 108]) : '') +
+        `<text x="${cx}" y="196" text-anchor="middle" fill="#94a3b8" font-size="9">${g.caption}</text>`;
     },
 
-    'cable-row'(c, guide) {
+    'cable-row'(c, guide, gripWidth = 'close') {
       const m = muscleColor(c), s = secColor(c);
       const cx = 160;
       const scX = lerp(20, 7, c); // Scapulae retract toward spine
       const shW = lerp(34, 28, c);
-      const elbX = lerp(56, 40, c);
-      const elbY = lerp(102, 114, c);
+      const gripMap = {
+        wide:   { e0: 68, e1: 54, y0: 90, y1: 98, caption: '背面視角（寬握）：菱形肌 · 中斜方肌 · 後肩' },
+        medium: { e0: 56, e1: 42, y0: 98, y1: 108, caption: '背面視角（寬對握）：中背與背闊肌均衡夾緊' },
+        close:  { e0: 44, e1: 30, y0: 104, y1: 118, caption: '背面視角（窄對握）：手肘貼身 · 集中背闊肌' }
+      };
+      const g = gripMap[gripWidth] || gripMap.close;
+      const elbX = lerp(g.e0, g.e1, c);
+      const elbY = lerp(g.y0, g.y1, c);
       return floor() +
         `<rect x="128" y="142" width="64" height="10" rx="4" fill="#334155"/>` +
         limb([cx - 18, 142], [cx - 24, 184], 12, '#64748b') +
@@ -519,7 +531,7 @@
         joint([cx - elbX, elbY], 5, '#ff6b35') +
         joint([cx + elbX, elbY], 5, '#ff6b35') +
         (guide ? arrow([cx - 32, 102], [cx - 8, 102]) + arrow([cx + 32, 102], [cx + 8, 102]) : '') +
-        `<text x="${cx}" y="196" text-anchor="middle" fill="#94a3b8" font-size="9">背面視角：肩胛骨夾緊 · 菱形肌與中背發力</text>`;
+        `<text x="${cx}" y="196" text-anchor="middle" fill="#94a3b8" font-size="9">${g.caption}</text>`;
     },
 
     'db-row'(c, guide) {
@@ -669,14 +681,14 @@
     hasRearView(animType) {
       return Boolean(REAR_RIGS[animType]);
     },
-    render(animType, progress, showGuide = true, angle = 'default') {
+    render(animType, progress, showGuide = true, angle = 'default', gripWidth = undefined) {
       const state = phaseToContraction(progress);
       const useRear = angle === 'rear' && REAR_RIGS[animType];
       const drawFn = useRear ? REAR_RIGS[animType] : (RIGS[animType] || RIGS['chest-press']);
       const svg = `
         <svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="動作姿勢動畫">
           ${gridBg(showGuide)}
-          ${drawFn(state.c, showGuide)}
+          ${drawFn(state.c, showGuide, gripWidth)}
         </svg>
       `;
       return { svg, ...state, isRear: useRear };

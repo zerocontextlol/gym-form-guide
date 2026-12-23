@@ -155,6 +155,16 @@
       </div>
 
       <div class="sheet-scroll" id="sheetScroll">
+        <!-- Grip / Variation Selector (shown when exercise has variations) -->
+        <div class="info-card variation-card" id="variationCard" hidden>
+          <div class="variation-head">
+            <h3 class="card-title" style="margin:0;">握法 / 訓練變式</h3>
+            <span class="variation-hint">切換即更新肌群、要點同動畫</span>
+          </div>
+          <div class="chip-row variation-chips" id="variationChips" role="tablist" aria-label="握法選擇"></div>
+          <p class="variation-focus" id="variationFocus"></p>
+        </div>
+
         <!-- Animation / Video Stage Card -->
         <div class="stage-card">
           <div class="media-tabs" role="tablist" aria-label="教學模式">
