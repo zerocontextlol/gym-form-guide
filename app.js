@@ -263,13 +263,13 @@
     // Summary stats across selected filter
     const visibleLogs = state.logDateFilter === 'all' ? state.logs : (byDate.get(state.logDateFilter) || []);
     const totalDays = sortedDates.length;
-    const totalSets = visibleLogs.reduce((s, l) => s + Number(l.sets || 0), 0);
-    const totalVolume = visibleLogs.reduce((s, l) => s + Number(l.weight || 0) * Number(l.reps || 0) * Number(l.sets || 0), 0);
+    const totalSets = visibleLogs.filter((l) => l.type !== 'cardio').reduce((s, l) => s + Number(l.sets || 0), 0);
+    const totalCardioMin = visibleLogs.filter((l) => l.type === 'cardio').reduce((s, l) => s + Number(l.minutes || 0), 0);
 
     elLogStats.innerHTML = `
       <div class="stat-box"><strong>${totalDays}</strong><span>訓練日數</span></div>
-      <div class="stat-box"><strong>${totalSets}</strong><span>${state.logDateFilter === 'all' ? '累計組數' : '當日組數'}</span></div>
-      <div class="stat-box"><strong>${Math.round(totalVolume)}</strong><span>總容量 (kg)</span></div>
+      <div class="stat-box"><strong>${totalSets}</strong><span>${state.logDateFilter === 'all' ? '重訓總組數' : '當日組數'}</span></div>
+      <div class="stat-box"><strong>${totalCardioMin}</strong><span>有氧分鐘</span></div>
     `;
 
     // Date filter chips
@@ -283,14 +283,84 @@
 
     const datesToShow = state.logDateFilter === 'all' ? sortedDates : [state.logDateFilter];
 
+    function analyzeDay(strengthLogs, cardioLogs) {
+      const sets = strengthLogs.reduce((s, l) => s + Number(l.sets || 0), 0);
+      const cardioMin = cardioLogs.reduce((s, l) => s + Number(l.minutes || 0), 0);
+      const cardioKcal = cardioLogs.reduce((s, l) => s + Number(l.calories || 0), 0);
+      const muscles = Array.from(new Set(strengthLogs.map((l) => {
+        if (l.muscle) return l.muscle;
+        const meta = window.GYM_EXERCISES.find((e) => e.id === l.exerciseId);
+        return meta ? meta.muscle : '';
+      }).filter(Boolean)));
+      const distinctMoves = new Set(strengthLogs.map(getLogGroupKey)).size;
+      const muscleText = muscles.length ? `覆蓋：${muscles.join('、')}` : '純有氧日';
+
+      // Evidence-based practical feedback
+      if (sets > 24 || cardioMin >= 75) {
+        return {
+          tone: 'high',
+          badge: '訓練量偏高 · 留意恢復',
+          meta: muscleText,
+          text: `今日重訓 ${sets} 組、有氧 ${cardioMin} 分鐘，負荷偏高。記得補充蛋白質同碳水，確保充足睡眠，避免連續兩日練同一肌群。`
+        };
+      }
+      if (sets >= 10 && cardioMin >= 20) {
+        return {
+          tone: 'great',
+          badge: '足夠 · 黃金組合',
+          meta: muscleText,
+          text: `重訓 ${sets} 組（${distinctMoves} 款動作）＋ 有氧 ${cardioMin} 分鐘（約 ${cardioKcal} kcal），增肌與心肺兼顧，今日訓練質量非常理想！`
+        };
+      }
+      if (sets >= 12 && sets <= 24) {
+        return {
+          tone: 'great',
+          badge: '足夠 · 重訓紮實',
+          meta: muscleText,
+          text: `重訓 ${sets} 組（${distinctMoves} 款動作）已達單日理想增肌容量。如體力許可，可順手加 15–20 分鐘斜坡快行提升心肺與燃脂。`
+        };
+      }
+      if (sets === 0 && cardioMin >= 30) {
+        return {
+          tone: 'great',
+          badge: '足夠 · 心肺達標',
+          meta: `有氧 ${cardioMin} 分鐘 · 約 ${cardioKcal} kcal`,
+          text: `今日完成 ${cardioMin} 分鐘有氧運動，心肺訓練非常充足！建議本週其餘日子配合重訓保持肌肉量。`
+        };
+      }
+      if (sets >= 6 || cardioMin >= 20) {
+        const tip = sets > 0 && cardioMin === 0
+          ? `重訓 ${sets} 組屬適中，想效果更全面可以再加 1–2 組主項或 15 分鐘有氧。`
+          : sets === 0
+            ? `有氧 ${cardioMin} 分鐘不錯，再加 10 分鐘就達 30 分鐘心肺標準！`
+            : `重訓 ${sets} 組＋有氧 ${cardioMin} 分鐘基本夠用，下次可試逐漸加多 2–3 組或微升重量。`;
+        return {
+          tone: 'good',
+          badge: '基本足夠 · 可再加少少',
+          meta: muscleText,
+          text: tip
+        };
+      }
+      return {
+        tone: 'light',
+        badge: '偏輕 · 建議加量',
+        meta: muscleText,
+        text: `今日暫時重訓 ${sets} 組、有氧 ${cardioMin} 分鐘，比較似熱身或恢復日。如果時間許可，建議補到 8–12 組重訓或 20–30 分鐘有氧。`
+      };
+    }
+
     elLogList.innerHTML = datesToShow.map((dk) => {
       const dayEntries = byDate.get(dk) || [];
-      const daySets = dayEntries.reduce((s, l) => s + Number(l.sets || 0), 0);
-      const dayVol = dayEntries.reduce((s, l) => s + Number(l.weight || 0) * Number(l.reps || 0) * Number(l.sets || 0), 0);
+      const strengthEntries = dayEntries.filter((l) => l.type !== 'cardio');
+      const cardioEntries = dayEntries.filter((l) => l.type === 'cardio');
+      const daySets = strengthEntries.reduce((s, l) => s + Number(l.sets || 0), 0);
+      const dayVol = strengthEntries.reduce((s, l) => s + Number(l.weight || 0) * Number(l.reps || 0) * Number(l.sets || 0), 0);
+      const dayCardioMin = cardioEntries.reduce((s, l) => s + Number(l.minutes || 0), 0);
+      const analysis = analyzeDay(strengthEntries, cardioEntries);
 
-      // Group entries within this day by exercise + variation/grip (NEVER merge different movements on the same machine!)
+      // Group strength entries within this day by exercise + variation/grip (NEVER merge different movements on the same machine!)
       const byExercise = new Map();
-      for (const entry of dayEntries) {
+      for (const entry of strengthEntries) {
         const exKey = getLogGroupKey(entry);
         if (!byExercise.has(exKey)) {
           const exMeta = window.GYM_EXERCISES.find((e) => e.id === entry.exerciseId);
@@ -338,6 +408,43 @@
         `;
       }).join('');
 
+      const cardioGroupHTML = cardioEntries.length ? `
+        <div class="ex-log-group">
+          <div class="ex-log-head">
+            <div class="ex-log-name">
+              <span>🏃 Cardio 有氧運動</span>
+              <span class="ex-log-muscle cardio">有氧</span>
+            </div>
+            <span class="ex-log-subtotal">${dayCardioMin} 分鐘</span>
+          </div>
+          <div class="ex-set-list">
+            ${cardioEntries.map((l) => {
+              const distPart = l.distance ? ` · ${l.distance} km` : '';
+              const calPart = l.calories ? `${l.calories} kcal${l.calAuto ? '（估算）' : ''}` : '';
+              return `
+                <div class="log-item">
+                  <div>
+                    <h4 style="margin:0;font-size:13.5px;">${l.name}（${l.intensity || '中'}強度）</h4>
+                    <p style="margin:2px 0 0;">${l.time || '已記錄'}${distPart}</p>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <div class="log-metrics">
+                      <strong style="color:var(--cyan);">${l.minutes} 分鐘</strong>
+                      ${calPart ? `<span style="font-size:11px;color:var(--text-muted);">${calPart}</span>` : ''}
+                    </div>
+                    <button type="button" class="del-log-btn" data-del-log="${l.id}" aria-label="刪除紀錄">×</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      const headerSummaryParts = [];
+      if (byExercise.size) headerSummaryParts.push(`${byExercise.size} 款動作 · ${daySets} 組 · ${Math.round(dayVol)} kg`);
+      if (dayCardioMin) headerSummaryParts.push(`有氧 ${dayCardioMin} 分鐘`);
+
       return `
         <article class="day-log-card">
           <div class="day-log-header">
@@ -345,10 +452,18 @@
               <span>${dk}</span>
               ${dk === todayKey ? '<span class="today-pill">今日</span>' : ''}
             </h3>
-            <span class="day-log-summary">${byExercise.size} 個動作 · ${daySets} 組 · ${Math.round(dayVol)} kg</span>
+            <span class="day-log-summary">${headerSummaryParts.join(' ｜ ')}</span>
+          </div>
+          <div class="analysis-box ${analysis.tone}">
+            <div class="analysis-head">
+              <span class="analysis-badge">${analysis.badge}</span>
+              <span class="analysis-tags">${analysis.meta}</span>
+            </div>
+            <p class="analysis-text">${analysis.text}</p>
           </div>
           <div class="day-log-body">
             ${exGroupsHTML}
+            ${cardioGroupHTML}
           </div>
         </article>
       `;
@@ -755,6 +870,59 @@
     showToast(`已記錄 ${displayName} (${weight}kg × ${reps})`);
   });
 
+  const elCardioForm = $('#cardioLogForm');
+  if (elCardioForm) {
+    elCardioForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const type = $('#cardioType').value;
+      const intensity = $('#cardioIntensity').value;
+      const minutes = Number($('#cardioMinutes').value);
+      const distRaw = $('#cardioDistance').value.trim();
+      const distance = distRaw ? Number(distRaw) : null;
+      const calRaw = $('#cardioCalories').value.trim();
+      if (!minutes || minutes < 1) return;
+
+      // Practical MET-based estimate (assuming ~70kg baseline) if calories left blank
+      const baseMet = {
+        '跑步機': 8.5,
+        '斜坡快行': 5.8,
+        '健身單車': 6.8,
+        '划船機': 7.5,
+        '太空漫步機': 6.5,
+        '樓梯機': 8.8,
+        '跳繩 / HIIT': 10.5,
+        '戶外跑 / 游泳': 8.5
+      }[type] || 7.0;
+      const mult = intensity === '高' ? 1.2 : (intensity === '低' ? 0.72 : 1.0);
+      const calAuto = !calRaw;
+      const calories = calAuto ? Math.round((baseMet * mult * 70 * minutes) / 60) : Math.max(0, Number(calRaw));
+
+      const now = new Date();
+      state.logs.unshift({
+        id: `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+        type: 'cardio',
+        exerciseId: `cardio-${type}`,
+        name: type,
+        intensity,
+        minutes,
+        distance,
+        calories,
+        calAuto,
+        muscle: '有氧',
+        dateKey: getTodayKey(now),
+        date: now.toLocaleDateString('zh-HK'),
+        time: now.toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' })
+      });
+      saveJSON(LOG_KEY, state.logs);
+      renderLogs();
+      elCardioForm.reset();
+      $('#cardioIntensity').value = '中';
+      const elDetails = $('#cardioDetails');
+      if (elDetails) elDetails.open = false;
+      showToast(`已記錄 ${type} ${minutes} 分鐘（約 ${calories} kcal）`);
+    });
+  }
+
   $('#clearLogsBtn').addEventListener('click', () => {
     if (state.logs.length === 0) return;
     state.logs = [];
@@ -865,7 +1033,7 @@
 
   // Register Service Worker for offline PWA + auto check update on resume
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('./sw.js?v=7', { updateViaCache: 'none' }).then((reg) => {
+    navigator.serviceWorker.register('./sw.js?v=8', { updateViaCache: 'none' }).then((reg) => {
       reg.update().catch(() => {});
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {

@@ -712,6 +712,136 @@ body {
   flex-direction: column;
 }
 
+/* Cardio Quick-Log Card */
+.cardio-card {
+  margin-bottom: 12px;
+  padding: 0;
+  border-color: rgba(56, 189, 248, 0.32);
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.08) 0%, var(--surface) 100%);
+  overflow: hidden;
+}
+
+.cardio-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 14px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--cyan);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cardio-summary::-webkit-details-marker {
+  display: none;
+}
+
+.cardio-subhint {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.cardio-form {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 0 14px 14px;
+  border-top: 1px solid rgba(56, 189, 248, 0.16);
+  padding-top: 12px;
+}
+
+.cardio-form .span-2 {
+  grid-column: span 2;
+}
+
+.cardio-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.cardio-form input,
+.cardio-form select {
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.cardio-form .full-btn {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+
+/* Daily Effectiveness Analysis Box */
+.analysis-box {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.analysis-box.great {
+  background: rgba(52, 211, 153, 0.1);
+}
+.analysis-box.good {
+  background: rgba(245, 158, 11, 0.1);
+}
+.analysis-box.light {
+  background: rgba(56, 189, 248, 0.09);
+}
+.analysis-box.high {
+  background: rgba(255, 107, 53, 0.11);
+}
+
+.analysis-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.analysis-badge {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.analysis-box.great .analysis-badge { background: rgba(52, 211, 153, 0.22); color: #6ee7b7; }
+.analysis-box.good .analysis-badge  { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+.analysis-box.light .analysis-badge { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; }
+.analysis-box.high .analysis-badge  { background: rgba(255, 107, 53, 0.24); color: #ffb08e; }
+
+.analysis-tags {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.analysis-text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--text);
+}
+
+.ex-log-muscle.cardio {
+  background: rgba(52, 211, 153, 0.16);
+  color: var(--green);
+}
+
 .ex-log-group {
   padding: 12px 14px;
   border-bottom: 1px solid rgba(240, 246, 252, 0.06);

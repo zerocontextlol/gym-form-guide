@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <title>GymForm · 健身器材姿勢教學</title>
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
   <div class="app-shell">
@@ -31,7 +31,7 @@
           </svg>
         </div>
         <div>
-          <h1 class="brand-title">GymForm <span class="ver-pill">v7</span></h1>
+          <h1 class="brand-title">GymForm <span class="ver-pill">v8</span></h1>
           <p class="brand-subtitle">健身器材正確姿勢 · 離線動畫庫</p>
         </div>
       </div>
@@ -105,6 +105,50 @@
           </div>
           <button type="button" class="btn ghost small" id="clearLogsBtn">清空紀錄</button>
         </div>
+
+        <!-- Cardio Quick-Log Card -->
+        <details class="info-card cardio-card" id="cardioDetails">
+          <summary class="cardio-summary">
+            <span>🏃 + 記錄 Cardio 有氧運動</span>
+            <span class="cardio-subhint">跑步 / 單車 / 斜坡快行 / 樓梯機</span>
+          </summary>
+          <form id="cardioLogForm" class="cardio-form">
+            <label class="span-2">
+              <span>有氧項目</span>
+              <select id="cardioType">
+                <option value="跑步機">跑步機 (Treadmill)</option>
+                <option value="斜坡快行">斜坡快行 (Incline Walk)</option>
+                <option value="健身單車">健身單車 (Cycling)</option>
+                <option value="划船機">划船機 (Rowing Machine)</option>
+                <option value="太空漫步機">太空漫步機 (Elliptical)</option>
+                <option value="樓梯機">樓梯機 (Stairmaster)</option>
+                <option value="跳繩 / HIIT">跳繩 / HIIT</option>
+                <option value="戶外跑 / 游泳">戶外跑 / 游泳</option>
+              </select>
+            </label>
+            <label>
+              <span>強度</span>
+              <select id="cardioIntensity">
+                <option value="低">低強度</option>
+                <option value="中" selected>中強度</option>
+                <option value="高">高強度</option>
+              </select>
+            </label>
+            <label>
+              <span>時間 (分鐘)</span>
+              <input type="number" id="cardioMinutes" inputmode="numeric" min="1" max="300" placeholder="例如 30" required />
+            </label>
+            <label>
+              <span>距離 km (選填)</span>
+              <input type="number" id="cardioDistance" inputmode="decimal" min="0" step="0.1" placeholder="例如 3.5" />
+            </label>
+            <label>
+              <span>kcal (留空自動估算)</span>
+              <input type="number" id="cardioCalories" inputmode="numeric" min="0" max="5000" placeholder="自動" />
+            </label>
+            <button type="submit" class="btn primary full-btn">加入今日 Cardio 紀錄</button>
+          </form>
+        </details>
 
         <div class="stats-strip" id="logStats"></div>
         <div class="chip-row secondary" id="logDateChips" aria-label="按日期篩選日誌"></div>
@@ -306,8 +350,8 @@
   <!-- Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./exercises.js?v=7"></script>
-  <script src="./animations.js?v=7"></script>
-  <script src="./app.js?v=7"></script>
+  <script src="./exercises.js?v=8"></script>
+  <script src="./animations.js?v=8"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>
