@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0d1117"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#ff6b35" stroke-width="10" stroke-opacity="0.35"/>
+  <!-- Stylized Dumbbell -->
+  <g transform="translate(256 248) rotate(-25) translate(-256 -248)">
+    <rect x="116" y="230" width="280" height="36" rx="18" fill="#e6edf3"/>
+    <rect x="108" y="156" width="54" height="184" rx="22" fill="#ff6b35"/>
+    <rect x="64" y="188" width="38" height="120" rx="16" fill="#ff8f66"/>
+    <rect x="350" y="156" width="54" height="184" rx="22" fill="#ff6b35"/>
+    <rect x="410" y="188" width="38" height="120" rx="16" fill="#ff8f66"/>
+  </g>
+  <text x="256" y="422" text-anchor="middle" fill="#e6edf3" font-family="system-ui, -apple-system, sans-serif" font-size="48" font-weight="800" letter-spacing="4">GYMFORM</text>
+</svg>

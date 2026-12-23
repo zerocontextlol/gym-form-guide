@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GymForm" />
+  <meta name="description" content="純前端離線健身器材正確姿勢動畫教學與訓練日誌" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>GymForm · 健身器材姿勢教學</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">GymForm</h1>
+          <p class="brand-subtitle">健身器材正確姿勢 · 離線動畫庫</p>
+        </div>
+      </div>
+      <div class="privacy-badge" title="所有資料只儲存在本機瀏覽器，絕不上傳">
+        <span class="dot"></span>
+        <span>純本機離線</span>
+      </div>
+    </header>
+
+    <!-- Main Views -->
+    <main class="main-content" id="mainContent">
+      <!-- Library View -->
+      <section class="view active" id="view-library" aria-label="動作圖鑑">
+        <div class="search-bar">
+          <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="搜尋器材或動作（例：深蹲、下拉、Smith）"
+            autocomplete="off"
+          />
+          <button type="button" class="clear-btn" id="clearSearchBtn" aria-label="清除搜尋" hidden>×</button>
+        </div>
+
+        <!-- Muscle Filter Chips -->
+        <div class="chip-row" id="muscleChips" role="tablist" aria-label="肌群篩選"></div>
+
+        <!-- Equipment Filter Chips -->
+        <div class="chip-row secondary" id="equipmentChips" role="group" aria-label="器材類型篩選"></div>
+
+        <div class="list-meta">
+          <span id="resultCount">顯示 18 個動作</span>
+          <span class="hint-text">點按卡片睇動態姿勢教學</span>
+        </div>
+
+        <div class="exercise-grid" id="exerciseGrid"></div>
+      </section>
+
+      <!-- Favorites View -->
+      <section class="view" id="view-favorites" aria-label="已收藏動作">
+        <div class="section-header">
+          <h2>已收藏動作</h2>
+          <p>儲存常用器材動作，去健身室即開即睇</p>
+        </div>
+        <div class="exercise-grid" id="favoritesGrid"></div>
+        <div class="empty-state" id="favoritesEmpty" hidden>
+          <div class="empty-icon">★</div>
+          <h3>仲未有收藏動作</h3>
+          <p>喺「動作庫」打開任何動作，撳右上角星號就可以加到呢度。</p>
+          <button type="button" class="btn primary" id="goLibraryFromFav">瀏覽動作庫</button>
+        </div>
+      </section>
+
+      <!-- Workout Log View -->
+      <section class="view" id="view-log" aria-label="訓練日誌">
+        <div class="section-header row-between">
+          <div>
+            <h2>訓練日誌</h2>
+            <p>所有紀錄只會儲喺呢部電話嘅瀏覽器</p>
+          </div>
+          <button type="button" class="btn ghost small" id="clearLogsBtn">清空紀錄</button>
+        </div>
+
+        <div class="stats-strip" id="logStats"></div>
+        <div class="chip-row secondary" id="logDateChips" aria-label="按日期篩選日誌"></div>
+
+        <div class="log-list" id="logList"></div>
+        <div class="empty-state" id="logsEmpty" hidden>
+          <div class="empty-icon">📝</div>
+          <h3>未有訓練紀錄</h3>
+          <p>打開任何動作詳情，用底部「快速記錄一組」記低今日重量同次數。</p>
+          <button type="button" class="btn primary" id="goLibraryFromLog">揀動作開始記錄</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="主導覽">
+      <button type="button" class="nav-btn active" data-tab="library" aria-selected="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+        <span>動作庫</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="favorites" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        <span>已收藏</span>
+        <span class="nav-badge" id="favCountBadge" hidden>0</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="log" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+          <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+          <path d="M9 12h6M9 16h4"></path>
+        </svg>
+        <span>訓練日誌</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Exercise Detail Modal / Sheet -->
+  <div class="modal-backdrop" id="detailBackdrop" hidden>
+    <div class="detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div class="sheet-topbar">
+        <button type="button" class="icon-btn" id="closeDetailBtn" aria-label="關閉">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m15 18-6-6 6-6"/>
+          </svg>
+        </button>
+        <div class="sheet-heading">
+          <h2 id="detailTitle">動作名稱</h2>
+          <p id="detailSubtitle">English Name</p>
+        </div>
+        <button type="button" class="icon-btn fav-toggle" id="detailFavBtn" aria-label="收藏動作">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sheet-scroll" id="sheetScroll">
+        <!-- Animation / Video Stage Card -->
+        <div class="stage-card">
+          <div class="media-tabs" role="tablist" aria-label="教學模式">
+            <button type="button" class="media-tab active" data-media="anim" aria-selected="true">離線動畫（多角度）</button>
+            <button type="button" class="media-tab" data-media="video" aria-selected="false">YouTube 專業教學</button>
+          </div>
+
+          <!-- Offline Animation Panel -->
+          <div id="animPanel">
+            <div class="stage-meta-row">
+              <div class="stage-left-meta">
+                <span class="phase-pill" id="phaseLabel">發力階段</span>
+                <span class="breath-pill" id="breathCue">呼氣</span>
+              </div>
+              <div class="angle-toggle" id="angleToggle" hidden>
+                <button type="button" class="angle-btn active" data-angle="default">側面/預設</button>
+                <button type="button" class="angle-btn" data-angle="rear">背面視角</button>
+              </div>
+            </div>
+            <div class="svg-stage" id="detailSvgStage"></div>
+
+            <!-- Progress Scrubber -->
+            <div class="scrubber-wrap">
+              <input type="range" id="phaseScrubber" min="0" max="100" value="0" aria-label="拖曳檢視動作姿勢進度" />
+              <div class="phase-markers">
+                <span>預備</span>
+                <span>發力</span>
+                <span>頂峰</span>
+                <span>還原</span>
+              </div>
+            </div>
+
+            <!-- Playback Controls -->
+            <div class="player-controls">
+              <button type="button" class="btn primary play-btn" id="playPauseBtn">
+                <span id="playPauseIcon">⏸</span>
+                <span id="playPauseText">暫停</span>
+              </button>
+              <div class="speed-group" role="group" aria-label="動畫速度">
+                <button type="button" class="speed-btn" data-speed="0.5">0.5×</button>
+                <button type="button" class="speed-btn active" data-speed="1">1×</button>
+                <button type="button" class="speed-btn" data-speed="1.5">1.5×</button>
+              </div>
+              <button type="button" class="btn ghost small" id="toggleGuideBtn" aria-pressed="true">軌跡線</button>
+            </div>
+          </div>
+
+          <!-- Lazy-Loaded YouTube Tutorial Panel -->
+          <div id="videoPanel" hidden>
+            <div class="yt-box" id="ytBox"></div>
+            <div class="yt-footer">
+              <div class="yt-meta">
+                <strong id="ytTitle">—</strong>
+                <span id="ytChannel">—</span>
+              </div>
+              <a id="ytExternalLink" class="btn ghost small" href="#" target="_blank" rel="noopener noreferrer">喺 YouTube 開啟 ↗</a>
+            </div>
+            <p class="yt-privacy-note">為保障私隱與離線速度，影片唔會自動載入；需要上網先可以播放（使用 YouTube 無追蹤 cookie 模式嵌入）。</p>
+          </div>
+        </div>
+
+        <!-- Muscle & Equipment Info -->
+        <div class="info-card">
+          <div class="tag-grid" id="detailTags"></div>
+          <div class="muscle-legend">
+            <span><i class="swatch primary"></i>主發力肌群</span>
+            <span><i class="swatch secondary"></i>協同肌群</span>
+            <span><i class="swatch guide"></i>動作方向</span>
+          </div>
+        </div>
+
+        <!-- Breathing & Tempo -->
+        <div class="info-card two-col">
+          <div class="mini-stat">
+            <span class="mini-label">呼吸節奏</span>
+            <strong id="detailBreathing">—</strong>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-label">建議節奏 Tempo</span>
+            <strong id="detailTempo">—</strong>
+          </div>
+        </div>
+
+        <!-- Step-by-step Form -->
+        <div class="info-card">
+          <h3 class="card-title">正確訓練步驟</h3>
+          <ol class="step-list" id="detailSteps"></ol>
+        </div>
+
+        <!-- Common Mistakes vs Tips -->
+        <div class="info-card">
+          <h3 class="card-title mistake">常見錯誤（避免受傷）</h3>
+          <ul class="bullet-list mistake" id="detailMistakes"></ul>
+        </div>
+
+        <div class="info-card">
+          <h3 class="card-title tip">教練貼士</h3>
+          <p class="tip-text" id="detailTip"></p>
+        </div>
+
+        <!-- Quick Log Form -->
+        <div class="info-card log-form-card">
+          <h3 class="card-title">快速記錄一組（儲存於本機）</h3>
+          <form id="quickLogForm" class="quick-log-form">
+            <label>
+              <span>重量 (kg)</span>
+              <input type="number" id="logWeight" inputmode="decimal" min="0" step="0.5" placeholder="例如 40" required />
+            </label>
+            <label>
+              <span>次數</span>
+              <input type="number" id="logReps" inputmode="numeric" min="1" max="200" placeholder="例如 12" required />
+            </label>
+            <label>
+              <span>組數</span>
+              <input type="number" id="logSets" inputmode="numeric" min="1" max="30" value="3" required />
+            </label>
+            <button type="submit" class="btn primary full-btn">儲存到訓練日誌</button>
+          </form>
+          <div id="detailTodayLogs" class="detail-today-logs" hidden></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./exercises.js"></script>
+  <script src="./animations.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

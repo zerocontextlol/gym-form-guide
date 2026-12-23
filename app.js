@@ -1,0 +1,693 @@
+/* GymForm Mobile-First App Logic (100% Local Offline) */
+(function () {
+  const FAV_KEY = 'gymform_favorites_v1';
+  const LOG_KEY = 'gymform_logs_v1';
+
+  const state = {
+    tab: 'library',
+    muscle: '全部',
+    equipment: '全部器材',
+    search: '',
+    favorites: loadJSON(FAV_KEY, []),
+    logs: loadJSON(LOG_KEY, []),
+    activeExercise: null,
+    playing: true,
+    speed: 1,
+    progress: 0, // 0..1
+    showGuide: true,
+    angle: 'default',
+    mediaMode: 'anim',
+    videoLoaded: false,
+    logDateFilter: 'all',
+    rafId: null,
+    lastTs: null
+  };
+
+  function getTodayKey(d = new Date()) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function getLogDateKey(entry) {
+    if (entry.dateKey) return entry.dateKey;
+    // Fallback for older entries without dateKey
+    const parts = String(entry.date || '').match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+    if (parts) return `${parts[1]}-${parts[2].padStart(2, '0')}-${parts[3].padStart(2, '0')}`;
+    const dmy = String(entry.date || '').match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+    return entry.date || '未知日期';
+  }
+
+  function loadJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveJSON(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch {
+      // Ignore quota errors in restricted sandboxes
+    }
+  }
+
+  // DOM helpers
+  const $ = (sel) => document.querySelector(sel);
+  const elMuscleChips = $('#muscleChips');
+  const elEquipmentChips = $('#equipmentChips');
+  const elExerciseGrid = $('#exerciseGrid');
+  const elResultCount = $('#resultCount');
+  const elSearchInput = $('#searchInput');
+  const elClearSearchBtn = $('#clearSearchBtn');
+  const elFavGrid = $('#favoritesGrid');
+  const elFavEmpty = $('#favoritesEmpty');
+  const elFavBadge = $('#favCountBadge');
+  const elLogStats = $('#logStats');
+  const elLogDateChips = $('#logDateChips');
+  const elLogList = $('#logList');
+  const elLogsEmpty = $('#logsEmpty');
+  const elBackdrop = $('#detailBackdrop');
+  const elDetailStage = $('#detailSvgStage');
+  const elPhaseLabel = $('#phaseLabel');
+  const elBreathCue = $('#breathCue');
+  const elScrubber = $('#phaseScrubber');
+  const elPlayPauseBtn = $('#playPauseBtn');
+  const elPlayPauseIcon = $('#playPauseIcon');
+  const elPlayPauseText = $('#playPauseText');
+  const elToggleGuideBtn = $('#toggleGuideBtn');
+  const elDetailFavBtn = $('#detailFavBtn');
+  const elDetailTodayLogs = $('#detailTodayLogs');
+  const elToast = $('#toast');
+  const elAngleToggle = $('#angleToggle');
+  const elAnimPanel = $('#animPanel');
+  const elVideoPanel = $('#videoPanel');
+  const elYtBox = $('#ytBox');
+  const elYtTitle = $('#ytTitle');
+  const elYtChannel = $('#ytChannel');
+  const elYtExternal = $('#ytExternalLink');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    elToast.textContent = msg;
+    elToast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { elToast.hidden = true; }, 2200);
+  }
+
+  function getFilteredExercises() {
+    const q = state.search.trim().toLowerCase();
+    return window.GYM_EXERCISES.filter((ex) => {
+      if (state.muscle !== '全部' && ex.muscle !== state.muscle) return false;
+      if (state.equipment !== '全部器材' && ex.equipment !== state.equipment) return false;
+      if (q) {
+        const hay = `${ex.name} ${ex.en} ${ex.muscle} ${ex.equipment} ${ex.primary.join(' ')}`.toLowerCase();
+        return hay.includes(q);
+      }
+      return true;
+    });
+  }
+
+  function renderChips() {
+    elMuscleChips.innerHTML = window.GYM_MUSCLES.map((m) =>
+      `<button type="button" class="chip ${state.muscle === m ? 'active' : ''}" data-muscle="${m}">${m}</button>`
+    ).join('');
+
+    elEquipmentChips.innerHTML = window.GYM_EQUIPMENTS.map((eq) =>
+      `<button type="button" class="chip ${state.equipment === eq ? 'active' : ''}" data-eq="${eq}">${eq}</button>`
+    ).join('');
+  }
+
+  function exerciseCardHTML(ex) {
+    const isFav = state.favorites.includes(ex.id);
+    const preview = window.GymAnimator.render(ex.anim, 0.34, false).svg;
+    return `
+      <button type="button" class="exercise-card" data-id="${ex.id}">
+        <div class="card-preview">
+          ${preview}
+          <div class="card-badges">
+            <span class="badge muscle">${ex.muscle} · ${ex.equipment}</span>
+            ${isFav ? '<span class="badge fav-star" aria-label="已收藏">★</span>' : ''}
+          </div>
+        </div>
+        <div class="card-title-row">
+          <h3 class="card-name">${ex.name}</h3>
+          <span class="diff-pill ${ex.diffClass}">${ex.difficulty}</span>
+        </div>
+        <p class="card-en">${ex.en}</p>
+        <div class="card-footer">
+          <span>主肌群：${ex.primary.join('、')}</span>
+          <span>${window.GymAnimator.hasRearView(ex.anim) ? '🔄 雙角度' : '▶ 動畫'}</span>
+        </div>
+      </button>
+    `;
+  }
+
+  function renderLibrary() {
+    const list = getFilteredExercises();
+    elResultCount.textContent = `顯示 ${list.length} 個動作`;
+    if (list.length === 0) {
+      elExerciseGrid.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1;">
+          <div class="empty-icon">🔎</div>
+          <h3>搵唔到符合條件嘅動作</h3>
+          <p>試吓清除篩選條件或換個關鍵字再搜尋。</p>
+        </div>
+      `;
+      return;
+    }
+    elExerciseGrid.innerHTML = list.map(exerciseCardHTML).join('');
+  }
+
+  function renderFavorites() {
+    const favs = window.GYM_EXERCISES.filter((ex) => state.favorites.includes(ex.id));
+    elFavBadge.textContent = favs.length;
+    elFavBadge.hidden = favs.length === 0;
+    if (favs.length === 0) {
+      elFavGrid.innerHTML = '';
+      elFavEmpty.hidden = false;
+      return;
+    }
+    elFavEmpty.hidden = true;
+    elFavGrid.innerHTML = favs.map(exerciseCardHTML).join('');
+  }
+
+  function renderDetailTodayLogs(exerciseId) {
+    if (!exerciseId) {
+      elDetailTodayLogs.hidden = true;
+      return;
+    }
+    const todayKey = getTodayKey();
+    const items = state.logs.filter((l) => getLogDateKey(l) === todayKey && l.exerciseId === exerciseId);
+    if (items.length === 0) {
+      elDetailTodayLogs.hidden = true;
+      elDetailTodayLogs.innerHTML = '';
+      return;
+    }
+    const totalSets = items.reduce((s, l) => s + Number(l.sets || 0), 0);
+    elDetailTodayLogs.hidden = false;
+    elDetailTodayLogs.innerHTML = `
+      <h4>今日此動作已記錄（共 ${totalSets} 組）</h4>
+      <div class="ex-set-list">
+        ${items.map((l) => `
+          <div class="log-item">
+            <div>
+              <p style="margin:0;color:var(--text-muted);">${l.time || ''}</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div class="log-metrics">
+                <strong>${l.weight} kg × ${l.reps} 下 · ${l.sets} 組</strong>
+              </div>
+              <button type="button" class="del-log-btn" data-del-log="${l.id}" aria-label="刪除紀錄">×</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderLogs() {
+    if (state.logs.length === 0) {
+      elLogStats.innerHTML = '';
+      elLogDateChips.innerHTML = '';
+      elLogList.innerHTML = '';
+      elLogsEmpty.hidden = false;
+      return;
+    }
+    elLogsEmpty.hidden = true;
+
+    const todayKey = getTodayKey();
+    // Group all logs by dateKey (descending)
+    const byDate = new Map();
+    for (const entry of state.logs) {
+      const key = getLogDateKey(entry);
+      if (!byDate.has(key)) byDate.set(key, []);
+      byDate.get(key).push(entry);
+    }
+    const sortedDates = Array.from(byDate.keys()).sort((a, b) => b.localeCompare(a));
+
+    if (state.logDateFilter !== 'all' && !byDate.has(state.logDateFilter)) {
+      state.logDateFilter = 'all';
+    }
+
+    // Summary stats across selected filter
+    const visibleLogs = state.logDateFilter === 'all' ? state.logs : (byDate.get(state.logDateFilter) || []);
+    const totalDays = sortedDates.length;
+    const totalSets = visibleLogs.reduce((s, l) => s + Number(l.sets || 0), 0);
+    const totalVolume = visibleLogs.reduce((s, l) => s + Number(l.weight || 0) * Number(l.reps || 0) * Number(l.sets || 0), 0);
+
+    elLogStats.innerHTML = `
+      <div class="stat-box"><strong>${totalDays}</strong><span>訓練日數</span></div>
+      <div class="stat-box"><strong>${totalSets}</strong><span>${state.logDateFilter === 'all' ? '累計組數' : '當日組數'}</span></div>
+      <div class="stat-box"><strong>${Math.round(totalVolume)}</strong><span>總容量 (kg)</span></div>
+    `;
+
+    // Date filter chips
+    elLogDateChips.innerHTML = [
+      `<button type="button" class="chip ${state.logDateFilter === 'all' ? 'active' : ''}" data-log-date="all">全部日期 (${sortedDates.length})</button>`,
+      ...sortedDates.map((dk) => {
+        const label = dk === todayKey ? `今日 (${dk.slice(5)})` : dk;
+        return `<button type="button" class="chip ${state.logDateFilter === dk ? 'active' : ''}" data-log-date="${dk}">${label}</button>`;
+      })
+    ].join('');
+
+    const datesToShow = state.logDateFilter === 'all' ? sortedDates : [state.logDateFilter];
+
+    elLogList.innerHTML = datesToShow.map((dk) => {
+      const dayEntries = byDate.get(dk) || [];
+      const daySets = dayEntries.reduce((s, l) => s + Number(l.sets || 0), 0);
+      const dayVol = dayEntries.reduce((s, l) => s + Number(l.weight || 0) * Number(l.reps || 0) * Number(l.sets || 0), 0);
+
+      // Group entries within this day by exercise
+      const byExercise = new Map();
+      for (const entry of dayEntries) {
+        const exKey = entry.exerciseId || entry.name;
+        if (!byExercise.has(exKey)) {
+          const exMeta = window.GYM_EXERCISES.find((e) => e.id === entry.exerciseId);
+          byExercise.set(exKey, {
+            name: entry.name,
+            muscle: entry.muscle || (exMeta ? exMeta.muscle : ''),
+            items: []
+          });
+        }
+        byExercise.get(exKey).items.push(entry);
+      }
+
+      const exGroupsHTML = Array.from(byExercise.values()).map((grp) => {
+        const grpSets = grp.items.reduce((s, l) => s + Number(l.sets || 0), 0);
+        const grpVol = grp.items.reduce((s, l) => s + Number(l.weight || 0) * Number(l.reps || 0) * Number(l.sets || 0), 0);
+        return `
+          <div class="ex-log-group">
+            <div class="ex-log-head">
+              <div class="ex-log-name">
+                <span>${grp.name}</span>
+                ${grp.muscle ? `<span class="ex-log-muscle">${grp.muscle}</span>` : ''}
+              </div>
+              <span class="ex-log-subtotal">${grpSets} 組 · ${Math.round(grpVol)} kg</span>
+            </div>
+            <div class="ex-set-list">
+              ${grp.items.map((l) => {
+                const vol = Math.round(Number(l.weight || 0) * Number(l.reps || 0) * Number(l.sets || 0));
+                return `
+                  <div class="log-item">
+                    <div>
+                      <p style="margin:0;">${l.time || '已記錄'}</p>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <div class="log-metrics">
+                        <strong>${l.weight} kg × ${l.reps} 下 · ${l.sets} 組</strong>
+                        <span style="font-size:11px;color:var(--text-muted);">容量 ${vol} kg</span>
+                      </div>
+                      <button type="button" class="del-log-btn" data-del-log="${l.id}" aria-label="刪除紀錄">×</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <article class="day-log-card">
+          <div class="day-log-header">
+            <h3 class="day-log-title">
+              <span>${dk}</span>
+              ${dk === todayKey ? '<span class="today-pill">今日</span>' : ''}
+            </h3>
+            <span class="day-log-summary">${byExercise.size} 個動作 · ${daySets} 組 · ${Math.round(dayVol)} kg</span>
+          </div>
+          <div class="day-log-body">
+            ${exGroupsHTML}
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function switchTab(tab) {
+    state.tab = tab;
+    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+    $(`#view-${tab}`).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      const active = btn.dataset.tab === tab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    if (tab === 'favorites') renderFavorites();
+    if (tab === 'log') renderLogs();
+  }
+
+  // Detail modal + animation loop
+  function renderFrame() {
+    if (!state.activeExercise) return;
+    const out = window.GymAnimator.render(state.activeExercise.anim, state.progress, state.showGuide, state.angle);
+    elDetailStage.innerHTML = out.svg;
+    elPhaseLabel.textContent = out.phase;
+    elBreathCue.textContent = out.breath;
+    elScrubber.value = Math.round(state.progress * 100);
+  }
+
+  function renderVideoPlaceholder(ex) {
+    if (!ex || !ex.youtube) {
+      elYtBox.innerHTML = `<div class="yt-placeholder"><p>暫無影片連結</p></div>`;
+      return;
+    }
+    const ytUrl = `https://www.youtube.com/watch?v=${ex.youtube.id}`;
+    const thumbUrl = `https://i.ytimg.com/vi/${ex.youtube.id}/hqdefault.jpg`;
+    const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+
+    elYtTitle.textContent = ex.youtube.title;
+    elYtChannel.textContent = `頻道：${ex.youtube.channel}`;
+    elYtExternal.href = ytUrl;
+
+    if (!isHttp) {
+      // file:// or sandboxed preview: YouTube blocks iframe embeds (Error 153)
+      elYtBox.innerHTML = `
+        <a class="yt-thumb-link" href="${ytUrl}" target="_blank" rel="noopener noreferrer" aria-label="喺 YouTube 開啟 ${ex.youtube.title}">
+          <img class="yt-thumb-img" src="${thumbUrl}" alt="${ex.youtube.title}" loading="lazy" />
+          <div class="yt-thumb-overlay">
+            <span class="yt-play-circle">▶</span>
+            <p>本機檔案模式唔支援內嵌播放<br/><strong>撳此直接喺 YouTube 開啟 ↗</strong></p>
+          </div>
+        </a>
+      `;
+      return;
+    }
+
+    elYtBox.innerHTML = `
+      <div class="yt-thumb-link" id="loadYtBtn" role="button" tabindex="0" aria-label="載入 YouTube 專業示範影片">
+        <img class="yt-thumb-img" src="${thumbUrl}" alt="${ex.youtube.title}" loading="lazy" />
+        <div class="yt-thumb-overlay">
+          <span class="yt-play-circle">▶</span>
+          <p>撳播放鍵載入影片<br/>（播唔到可撳右下「喺 YouTube 開啟 ↗」）</p>
+        </div>
+      </div>
+    `;
+    const loadBtn = document.getElementById('loadYtBtn');
+    const mountIframe = () => {
+      state.videoLoaded = true;
+      elYtBox.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${ex.youtube.id}?rel=0&modestbranding=1&autoplay=1" title="${ex.youtube.title}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+    };
+    if (loadBtn) {
+      loadBtn.addEventListener('click', mountIframe);
+      loadBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          mountIframe();
+        }
+      });
+    }
+  }
+
+  function setMediaMode(mode) {
+    state.mediaMode = mode;
+    document.querySelectorAll('.media-tab').forEach((btn) => {
+      const active = btn.dataset.media === mode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    const isAnim = mode === 'anim';
+    elAnimPanel.hidden = !isAnim;
+    elVideoPanel.hidden = isAnim;
+    if (isAnim) {
+      startLoop();
+    } else if (state.rafId) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+    }
+  }
+
+  function setAngle(angle) {
+    state.angle = angle;
+    document.querySelectorAll('.angle-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.angle === angle);
+    });
+    renderFrame();
+  }
+
+  function tick(ts) {
+    if (!state.activeExercise || !state.playing || state.mediaMode !== 'anim') {
+      state.rafId = null;
+      return;
+    }
+    if (state.lastTs == null) state.lastTs = ts;
+    const dt = (ts - state.lastTs) / 1000;
+    state.lastTs = ts;
+    const cycleSeconds = 4.2 / state.speed;
+    state.progress = (state.progress + dt / cycleSeconds) % 1;
+    renderFrame();
+    state.rafId = requestAnimationFrame(tick);
+  }
+
+  function startLoop() {
+    if (state.rafId) cancelAnimationFrame(state.rafId);
+    state.lastTs = null;
+    if (state.playing && state.activeExercise && state.mediaMode === 'anim') {
+      state.rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  function updatePlayBtn() {
+    elPlayPauseIcon.textContent = state.playing ? '⏸' : '▶';
+    elPlayPauseText.textContent = state.playing ? '暫停' : '播放';
+  }
+
+  function updateFavBtn() {
+    if (!state.activeExercise) return;
+    const isFav = state.favorites.includes(state.activeExercise.id);
+    elDetailFavBtn.classList.toggle('is-fav', isFav);
+    elDetailFavBtn.setAttribute('aria-label', isFav ? '取消收藏' : '收藏動作');
+  }
+
+  function openDetail(id) {
+    const ex = window.GYM_EXERCISES.find((e) => e.id === id);
+    if (!ex) return;
+    state.activeExercise = ex;
+    state.progress = 0;
+    state.playing = true;
+    state.videoLoaded = false;
+
+    // Default to rear view for back exercises? Keep default first and highlight toggle
+    const hasRear = window.GymAnimator.hasRearView(ex.anim);
+    elAngleToggle.hidden = !hasRear;
+    state.angle = 'default';
+    document.querySelectorAll('.angle-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.angle === 'default');
+    });
+
+    $('#detailTitle').textContent = ex.name;
+    $('#detailSubtitle').textContent = `${ex.en} · ${ex.equipment}`;
+    $('#detailBreathing').textContent = ex.breathing;
+    $('#detailTempo').textContent = ex.tempo;
+    $('#detailTip').textContent = ex.tip;
+
+    $('#detailTags').innerHTML =
+      `<span class="tag">${ex.muscle}</span>` +
+      `<span class="tag">${ex.difficulty}</span>` +
+      (hasRear ? `<span class="tag" style="color:var(--cyan);background:rgba(56,189,248,0.14);">支援背面視角</span>` : '') +
+      ex.primary.map((m) => `<span class="tag primary">${m}</span>`).join('') +
+      ex.secondary.map((m) => `<span class="tag secondary">${m}</span>`).join('');
+
+    $('#detailSteps').innerHTML = ex.steps.map((s) => `<li>${s}</li>`).join('');
+    $('#detailMistakes').innerHTML = ex.mistakes.map((m) => `<li>${m}</li>`).join('');
+
+    renderVideoPlaceholder(ex);
+    renderDetailTodayLogs(ex.id);
+    setMediaMode('anim');
+
+    $('#sheetScroll').scrollTop = 0;
+    updateFavBtn();
+    updatePlayBtn();
+    elBackdrop.hidden = false;
+    document.body.style.overflow = 'hidden';
+    renderFrame();
+    startLoop();
+  }
+
+  function closeDetail() {
+    state.activeExercise = null;
+    state.videoLoaded = false;
+    elYtBox.innerHTML = ''; // Stop any playing YouTube video immediately
+    if (state.rafId) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+    }
+    elBackdrop.hidden = true;
+    document.body.style.overflow = '';
+  }
+
+  // Event listeners
+  document.querySelectorAll('.media-tab').forEach((btn) => {
+    btn.addEventListener('click', () => setMediaMode(btn.dataset.media));
+  });
+
+  document.querySelectorAll('.angle-btn').forEach((btn) => {
+    btn.addEventListener('click', () => setAngle(btn.dataset.angle));
+  });
+  elMuscleChips.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-muscle]');
+    if (!btn) return;
+    state.muscle = btn.dataset.muscle;
+    renderChips();
+    renderLibrary();
+  });
+
+  elEquipmentChips.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-eq]');
+    if (!btn) return;
+    state.equipment = btn.dataset.eq;
+    renderChips();
+    renderLibrary();
+  });
+
+  elSearchInput.addEventListener('input', () => {
+    state.search = elSearchInput.value;
+    elClearSearchBtn.hidden = !state.search;
+    renderLibrary();
+  });
+
+  elClearSearchBtn.addEventListener('click', () => {
+    state.search = '';
+    elSearchInput.value = '';
+    elClearSearchBtn.hidden = true;
+    renderLibrary();
+    elSearchInput.focus();
+  });
+
+  elLogDateChips.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-log-date]');
+    if (!btn) return;
+    state.logDateFilter = btn.dataset.logDate;
+    renderLogs();
+  });
+
+  document.addEventListener('click', (e) => {
+    const card = e.target.closest('.exercise-card');
+    if (card && card.dataset.id) {
+      openDetail(card.dataset.id);
+      return;
+    }
+    const delBtn = e.target.closest('[data-del-log]');
+    if (delBtn) {
+      const id = delBtn.dataset.delLog;
+      state.logs = state.logs.filter((l) => l.id !== id);
+      saveJSON(LOG_KEY, state.logs);
+      renderLogs();
+      if (state.activeExercise) renderDetailTodayLogs(state.activeExercise.id);
+      showToast('已刪除該筆紀錄');
+    }
+  });
+
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  $('#goLibraryFromFav').addEventListener('click', () => switchTab('library'));
+  $('#goLibraryFromLog').addEventListener('click', () => switchTab('library'));
+
+  $('#closeDetailBtn').addEventListener('click', closeDetail);
+  elBackdrop.addEventListener('click', (e) => {
+    if (e.target === elBackdrop) closeDetail();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !elBackdrop.hidden) closeDetail();
+  });
+
+  elPlayPauseBtn.addEventListener('click', () => {
+    state.playing = !state.playing;
+    updatePlayBtn();
+    if (state.playing) startLoop();
+  });
+
+  elScrubber.addEventListener('input', () => {
+    state.playing = false;
+    updatePlayBtn();
+    state.progress = Number(elScrubber.value) / 100;
+    renderFrame();
+  });
+
+  document.querySelectorAll('.speed-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.speed = Number(btn.dataset.speed);
+      document.querySelectorAll('.speed-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+
+  elToggleGuideBtn.addEventListener('click', () => {
+    state.showGuide = !state.showGuide;
+    elToggleGuideBtn.setAttribute('aria-pressed', String(state.showGuide));
+    renderFrame();
+  });
+
+  elDetailFavBtn.addEventListener('click', () => {
+    if (!state.activeExercise) return;
+    const id = state.activeExercise.id;
+    const idx = state.favorites.indexOf(id);
+    if (idx >= 0) {
+      state.favorites.splice(idx, 1);
+      showToast('已取消收藏');
+    } else {
+      state.favorites.push(id);
+      showToast('已加入收藏 ★');
+    }
+    saveJSON(FAV_KEY, state.favorites);
+    updateFavBtn();
+    renderLibrary();
+    renderFavorites();
+  });
+
+  $('#quickLogForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!state.activeExercise) return;
+    const weight = Number($('#logWeight').value);
+    const reps = Number($('#logReps').value);
+    const sets = Number($('#logSets').value);
+    if (Number.isNaN(weight) || reps < 1 || sets < 1) return;
+
+    const now = new Date();
+    state.logs.unshift({
+      id: `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+      exerciseId: state.activeExercise.id,
+      name: state.activeExercise.name,
+      muscle: state.activeExercise.muscle,
+      weight,
+      reps,
+      sets,
+      dateKey: getTodayKey(now),
+      date: now.toLocaleDateString('zh-HK'),
+      time: now.toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' })
+    });
+    saveJSON(LOG_KEY, state.logs);
+    renderLogs();
+    renderDetailTodayLogs(state.activeExercise.id);
+    showToast(`已記錄 ${state.activeExercise.name} (${weight}kg × ${reps})`);
+  });
+
+  $('#clearLogsBtn').addEventListener('click', () => {
+    if (state.logs.length === 0) return;
+    state.logs = [];
+    state.logDateFilter = 'all';
+    saveJSON(LOG_KEY, state.logs);
+    renderLogs();
+    if (state.activeExercise) renderDetailTodayLogs(state.activeExercise.id);
+    showToast('已清空全部訓練日誌');
+  });
+
+  // Register Service Worker for offline PWA (works on HTTPS or localhost)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  // Initial render
+  renderChips();
+  renderLibrary();
+  renderFavorites();
+  renderLogs();
+})();
